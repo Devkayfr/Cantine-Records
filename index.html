@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canteen Pro | Management System</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 20px;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        h1 {
+            grid-column: span 2;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .balance-tag {
+            font-weight: bold;
+            color: var(--success);
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .menu-item {
+            border: 1px solid #e2e8f0;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .menu-item:hover {
+            border-color: var(--primary);
+            background: #f5f3ff;
+        }
+
+        .selected-items {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .total-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 15px 0;
+            text-align: right;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>🏫 School Canteen Manager</h1>
+
+        <div class="card">
+            <h3>➕ Add New Student</h3>
+            <input type="text" id="stuName" placeholder="Full Name">
+            <input type="text" id="stuID" placeholder="Student ID (Unique)">
+            <input type="number" id="stuBalance" placeholder="Initial Balance ($)">
+            <button onclick="addStudent()">Register Student</button>
+        </div>
+
+        <div class="card">
+            <h3>🛒 New Purchase</h3>
+            <select id="studentSelect">
+                <option value="">Select Student...</option>
+            </select>
+
+            <div class="menu-grid">
+                <div class="menu-item" onclick="addToCart('Sandwich', 5)">🥪 Sandwich ($5)</div>
+                <div class="menu-item" onclick="addToCart('Juice', 2)">🧃 Juice ($2)</div>
+                <div class="menu-item" onclick="addToCart('Rice', 6)">🍚 Rice ($6)</div>
+                <div class="menu-item" onclick="addToCart('Snack', 3)">🍿 Snack ($3)</div>
+            </div>
+
+            <div class="selected-items" id="cartDisplay">Cart: Empty</div>
+            <div class="total-display">Total: $<span id="totalCost">0</span></div>
+            <button onclick="confirmPurchase()" style="background: var(--success);">Confirm Purchase</button>
+            <button onclick="clearCart()" style="background: var(--danger); margin-top: 5px;">Clear Cart</button>
+        </div>
+
+        <div class="card full-width">
+            <h3>📋 Student Directory</h3>
+            <table id="studentTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>ID</th>
+                        <th>Balance</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let students = JSON.parse(localStorage.getItem('canteen_students')) || [];
+        let currentCart = [];
+        let total = 0;
+
+        // --- Core Logic ---
+
+        function addStudent() {
+            const name = document.getElementById('stuName').value;
+            const id = document.getElementById('stuID').value;
+            const balance = parseFloat(document.getElementById('stuBalance').value);
+
+            if (!name || !id || isNaN(balance)) return alert("Please fill all fields correctly");
+            if (students.find(s => s.id === id)) return alert("Student ID already exists");
+
+            students.push({ name, id, balance });
+            saveAndRefresh();
+
+            // Clear inputs
+            document.getElementById('stuName').value = '';
+            document.getElementById('stuID').value = '';
+            document.getElementById('stuBalance').value = '';
+        }
+
+        function addToCart(item, price) {
+            currentCart.push(item);
+            total += price;
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cartDisplay').innerText = "Cart: " + (currentCart.join(', ') || "Empty");
+            document.getElementById('totalCost').innerText = total;
+        }
+
+        function clearCart() {
+            currentCart = [];
+            total = 0;
+            updateCartUI();
+        }
+
+        function confirmPurchase() {
+            const studentId = document.getElementById('studentSelect').value;
+            if (!studentId) return alert("Please select a student");
+            if (currentCart.length === 0) return alert("Cart is empty");
+
+            const studentIndex = students.findIndex(s => s.id === studentId);
+            const student = students[studentIndex];
+
+            if (student.balance < total) {
+                alert(`Insufficient Balance! (Available: $${student.balance})`);
+            } else {
+                student.balance -= total;
+                alert("Purchase Successful!");
+                clearCart();
+                saveAndRefresh();
+            }
+        }
+
+        function deleteStudent(id) {
+            if (confirm("Remove this student?")) {
+                students = students.filter(s => s.id !== id);
+                saveAndRefresh();
+            }
+        }
+
+        // --- Data Persistence ---
+
+        function saveAndRefresh() {
+            localStorage.setItem('canteen_students', JSON.stringify(students));
+            renderData();
+        }
+
+        function renderData() {
+            const tbody = document.querySelector('#studentTable tbody');
+            const select = document.getElementById('studentSelect');
+
+            tbody.innerHTML = '';
+            select.innerHTML = '<option value="">Select Student...</option>';
+
+            students.forEach(s => {
+                // Update Table
+                tbody.innerHTML += `
+                <tr>
+                    <td>${s.name}</td>
+                    <td>${s.id}</td>
+                    <td class="balance-tag">$${s.balance.toFixed(2)}</td>
+                    <td><button onclick="deleteStudent('${s.id}')" style="padding: 5px; background: var(--danger); width: auto;">Delete</button></td>
+                </tr>
+            `;
+
+                // Update Dropdown
+                select.innerHTML += `<option value="${s.id}">${s.name} (ID: ${s.id})</option>`;
+            });
+        }
+
+        // Initial Load
+        renderData();
+    </script>
+
+</body>
+
+</html>
